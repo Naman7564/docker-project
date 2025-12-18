@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HTML + Docker</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="header">
+        <div class="badge">Running in Docker</div>
+        <h1>Static HTML served by Nginx</h1>
+        <p class="subtitle">
+          This page is bundled into a container image and served on port 8080.
+        </p>
+      </header>
+
+      <section class="status" aria-label="Deployment status">
+        <div class="status-top">
+          <h2 class="status-title">Deployment status</h2>
+          <span id="deployPill" class="pill pill-warn">Checking...</span>
+        </div>
+        <div class="status-grid">
+          <div class="status-item">
+            <div class="status-label">URL</div>
+            <div id="deployUrl" class="status-value">-</div>
+          </div>
+          <div class="status-item">
+            <div class="status-label">Served by</div>
+            <div id="deployServer" class="status-value">-</div>
+          </div>
+          <div class="status-item">
+            <div class="status-label">Time</div>
+            <div id="deployTime" class="status-value">-</div>
+          </div>
+        </div>
+        <p class="status-note">
+          If you can see this page at <code>http://localhost:8080</code>, your Docker container is serving the site.
+        </p>
+      </section>
+
+      <section class="card-grid">
+        <article class="card">
+          <h2>1. Build</h2>
+          <p><code>docker build -t html-docker .</code></p>
+          <p class="hint">(Run this inside <code>html-docker</code>)</p>
+        </article>
+        <article class="card">
+          <h2>2. Run</h2>
+          <p><code>docker run --rm -p 8080:80 html-docker</code></p>
+        </article>
+        <article class="card">
+          <h2>3. Open</h2>
+          <p><code>http://localhost:8080</code></p>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <span>Project: <code>html-docker</code></span>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var pill = document.getElementById('deployPill');
+        var urlEl = document.getElementById('deployUrl');
+        var serverEl = document.getElementById('deployServer');
+        var timeEl = document.getElementById('deployTime');
+
+        urlEl.textContent = window.location.href;
+
+        function setPill(text, cls) {
+          pill.textContent = text;
+          pill.className = 'pill ' + cls;
+        }
+
+        function updateTime() {
+          timeEl.textContent = new Date().toLocaleString();
+        }
+
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        fetch(window.location.href, { method: 'HEAD', cache: 'no-store' })
+          .then(function (res) {
+            var server = res.headers.get('server') || 'Unknown (header not available)';
+            serverEl.textContent = server;
+            if (res.ok) setPill('Deployed', 'pill-ok');
+            else setPill('Error ' + res.status, 'pill-bad');
+          })
+          .catch(function () {
+            serverEl.textContent = 'Could not verify (network error)';
+            setPill('Not reachable', 'pill-bad');
+          });
+      })();
+    </script>
+  </body>
+</html>
